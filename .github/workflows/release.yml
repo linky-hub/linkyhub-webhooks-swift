@@ -1,0 +1,21 @@
+name: Release
+# SwiftPM resolves packages from git tags, so a release is a tested v* tag plus a GitHub release.
+# Tag without the v prefix too (e.g. 0.1.0), since SwiftPM expects plain semver tags.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - name: Add the plain semver tag SwiftPM resolves
+        run: |
+          git tag "${GITHUB_REF_NAME#v}" "$GITHUB_SHA"
+          git push origin "${GITHUB_REF_NAME#v}"
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
